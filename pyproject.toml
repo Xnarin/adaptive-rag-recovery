@@ -1,0 +1,87 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "adaptive-rag-recovery"
+version = "0.1.0"
+description = "Hybrid RAG retrieval failure decomposition, recovery decision policies, and backend concurrency profiling on LegalBench-RAG-mini."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115.0",
+    "httpx>=0.27.0",
+    "numpy>=2.0.0",
+    "pgvector>=0.3.6",
+    "psycopg[binary,pool]>=3.2.0",
+    "pyarrow>=18.0.0",
+    "pydantic>=2.9.0",
+    "pydantic-settings>=2.6.0",
+    "uvicorn[standard]>=0.32.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "mypy>=1.13.0",
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "ruff>=0.8.0",
+]
+llm = [
+    "anthropic>=0.40.0",
+    "google-genai>=1.0.0",
+]
+ml = [
+    "datasets>=3.0.0",
+    "huggingface-hub>=0.26.0",
+    "sentence-transformers>=3.3.0",
+    "torch>=2.5.0",
+    "transformers>=4.47.0",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/adaptive_rag"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "eval", "scripts", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["adaptive_rag", "eval", "scripts"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+explicit_package_bases = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+mypy_path = ["src", "."]
+exclude = ["^notebooks/"]
+
+[[tool.mypy.overrides]]
+module = [
+    "pgvector.*",
+    "pyarrow.*",
+    "google.*",
+    "anthropic.*",
+    "sentence_transformers.*",
+    "datasets.*",
+    "huggingface_hub.*",
+]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "src"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "db: integration tests requiring a live PostgreSQL + pgvector container",
+    "live_api: tests calling paid/external LLM or embedding APIs (never run in CI)",
+]
+addopts = "-ra --strict-markers"
