@@ -41,6 +41,7 @@ from adaptive_rag.ingestion.loader import (
 from adaptive_rag.retrieval.assembler import CharSpan, PackableChunk, pack_chunks_to_budget
 from adaptive_rag.retrieval.reranker import HashMockReranker, ParquetCacheReranker, Reranker
 from adaptive_rag.retrieval.search import SearchHit, SearchMode, search_chunks
+from adaptive_rag.runtime import StageDiagnostics
 from eval.guard import SplitName, require_eval_clearance
 from eval.metrics import (
     SpanScore,
@@ -48,6 +49,7 @@ from eval.metrics import (
     decompose_stage_metrics,
     span_recall_precision,
 )
+from eval.spec import EvaluatorSpec
 
 BUDGETS: tuple[int, ...] = (2000, 4000, 8000)
 
@@ -294,16 +296,20 @@ async def evaluate_arm(
     scores_by_budget: dict[int, list[SpanScore]] = {b: [] for b in budgets}
     by_dataset_4000: dict[str, list[SpanScore]] = defaultdict(list)
 
-    # Failure diagnostics at primary budget (4,000 chars)
+    # Failure diagnostics & LightRAG-style Stage Diagnostics (Ch.10) at primary budget (4,000 chars)
     doc_miss_count = 0
     partial_span_count = 0
     cross_ref_in_failed_hits = 0
     truncation_in_failed_hits = 0
     failed_with_doc_hit = 0
+    raw_candidate_recalls: list[float] = []
+    pre_rerank_recalls_4k: list[float] = []
+    dropped_by_budget_counts: list[int] = []
 
     fetch_k = arm.rerank_top_k or 40
 
     for q, q_vec in zip(queries, query_vecs, strict=True):
+        diag = StageDiagnostics()
         hits = await search_chunks(
             pool,
             query_text=q.query,
@@ -315,6 +321,16 @@ async def evaluate_arm(
             candidate_k=max(50, fetch_k),
             rrf_k=rrf_k,
             ef_search=ef_search,
+        )
+        diag.log_stage("raw_candidates", [h.chunk_id for h in hits])
+
+        pre_rerank_packables = [h.to_packable() for h in hits]
+        gold_list = list(q.gold_spans)
+        raw_spans = [CharSpan(h.file_path, h.start_char, h.end_char) for h in hits]
+        raw_candidate_recalls.append(span_recall_precision(raw_spans, gold_list).recall)
+        pre_rerank_packed_4k = pack_chunks_to_budget(pre_rerank_packables, char_budget=4000)
+        pre_rerank_recalls_4k.append(
+            span_recall_precision(list(pre_rerank_packed_4k.spans), gold_list).recall
         )
 
         packables: list[PackableChunk]
@@ -343,16 +359,23 @@ async def evaluate_arm(
                 )
                 for h, sc in zip(hits, rr_scores, strict=True)
             ]
+            reranked_order = sorted(
+                packables, key=lambda c: (-c.score, c.document_id, c.chunk_index)
+            )
+            diag.log_stage("after_rerank", [c.chunk_id for c in reranked_order])
         else:
-            packables = [h.to_packable() for h in hits]
+            packables = pre_rerank_packables
 
-        gold_list = list(q.gold_spans)
         for b in budgets:
             packed = pack_chunks_to_budget(packables, char_budget=b)
             score = span_recall_precision(list(packed.spans), gold_list)
             scores_by_budget[b].append(score)
 
             if b == 4000:
+                diag.log_stage("after_budget_4000", [c.chunk_id for c in packed.chunks])
+                dropped_by_budget_counts.append(
+                    len(diag.dropped_between("raw_candidates", "after_budget_4000"))
+                )
                 by_dataset_4000[q.sub_dataset].append(score)
                 if not score.doc_hit:
                     doc_miss_count += 1
@@ -373,6 +396,9 @@ async def evaluate_arm(
     recalls_4k = [s.recall for s in scores_by_budget[4000]]
     clusters = [q.doc_cluster_id for q in queries]
     ci_4k = cluster_bootstrap_ci(recalls_4k, clusters, n_resamples=1000, seed=42)
+    mean_raw_recall = float(np.mean(raw_candidate_recalls))
+    mean_pre_rerank_4k = float(np.mean(pre_rerank_recalls_4k))
+    mean_final_4k = float(np.mean(recalls_4k))
 
     return {
         "arm_id": arm.arm_id,
@@ -382,6 +408,14 @@ async def evaluate_arm(
         "rerank_top_k": arm.rerank_top_k,
         "n_queries": len(queries),
         "metrics_by_budget": budget_metrics,
+        "stage_survival_at_4000": {
+            "mean_recall_in_raw_candidates": mean_raw_recall,
+            "mean_pre_rerank_recall_4000": mean_pre_rerank_4k,
+            "mean_final_recall_4000": mean_final_4k,
+            "rerank_delta_recall_4000": mean_final_4k - mean_pre_rerank_4k,
+            "budget_truncation_drop_4000": mean_raw_recall - mean_final_4k,
+            "mean_chunks_dropped_by_4000_cap": float(np.mean(dropped_by_budget_counts)),
+        },
         "recall_at_4000_cluster_ci95": {
             "mean": ci_4k.mean,
             "ci_low": ci_4k.ci_low,
@@ -501,11 +535,22 @@ async def run_track_a(
                     seen.add(key)
                     fh.write(json.dumps(row, ensure_ascii=False) + "\n")
 
+        git_sha = _git_sha(repo_root)
+        spec = EvaluatorSpec(
+            track="Track A + Track A-E",
+            impl_version="1.0.0",
+            split=split,
+            git_sha=git_sha,
+            primary_model=primary_embedder_id,
+            threshold=0.80,
+            frozen_digest=frozen_digest,
+        )
         report: dict[str, Any] = {
             "track": "Track A + Track A-E",
-            "git_sha": _git_sha(repo_root),
+            "git_sha": git_sha,
             "split": split,
             "frozen_digest": frozen_digest,
+            "evaluator_spec": spec.to_dict(),
             "total_indexed_documents": len(all_docs),
             "n_queries": len(queries),
             "primary_embedder_id": primary_embedder_id,

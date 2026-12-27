@@ -203,5 +203,7 @@ async def test_pgvector_hybrid_filter_exact_and_neighbors() -> None:
         )
         assert res["metrics_by_budget"]["4000"]["stage1_doc_hit_rate"] == 1.0
         assert res["metrics_by_budget"]["4000"]["mean_recall"] == 1.0
+        assert res["stage_survival_at_4000"]["mean_recall_in_raw_candidates"] == 1.0
+        assert res["stage_survival_at_4000"]["mean_final_recall_4000"] == 1.0
     finally:
         await pool.close()

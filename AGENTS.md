@@ -113,4 +113,7 @@ make install-hooks
 - **Zero-cost CI**: Unit and DB tests MUST use `HashMockEmbedder` / mocked LLM clients so CI runs at `$0` cost and requires no external API keys or GPU.
 - **Embedding unification**: All compared embedders (`qwen3-0.6b`, `bge-m3`, `gemini-001`) MUST produce L2-normalized `1024`-dim float32 vectors (`chunks.embedding vector(1024)`), isolated by `chunks.embedder_id` and cached in `.parquet` by `(embedder_id, sha256(text))`.
 - **Scope guardrails (v1)**: Do NOT introduce `LangGraph`, `Redis`, `MCP`, `ACL`, `GraphRAG/Neo4j`, full 79M corpus indexing, or a separate frontend. Do NOT add `FOLLOW_REFERENCE` unless Day 4–7 `dev` error analysis proves long-range cross-references are a major failure mode.
+- **Adopted `how-agents-work` Runtime & Eval Primitives**:
+  - Use `src/adaptive_rag/runtime.py` (`call_with_single_owner_retry` with SDK retries disabled, unified `CostLedger` with pre-call `guard()`, `StageDiagnostics`, `BoundedResource` for Track C if profiling confirms CPU blocking, and `wrap_untrusted_context` around external contract excerpts).
+  - Use `eval/spec.py` (`EvalStatus.NOT_EVALUATED` separated from `FAIL`, plus `EvaluatorSpec.fingerprint()` stamped on all `results/*.json` reports).
 - **Commit hygiene**: Keep commits scoped by milestone, run `make check` before every commit, and never commit `.env`, `cache/*.parquet`, or raw API secrets.
