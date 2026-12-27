@@ -1,0 +1,29 @@
+contractnli/AGProjects-NDA.txt
+contractnli/Evelozcity%20OESA%20NDA.txt
+contractnli/Kenway-NDA-Form-Blank.txt
+contractnli/NDA_ResConnect.txt
+contractnli/SE_NDCA_and_PRE-QUAL_PACKAGE_March-2016.txt
+contractnli/VELCO%20NDA%20rev0%20Dec%2014%202015.txt
+contractnli/nda_form_motorola.txt
+cuad/ArcGroupInc_20171211_8-K_EX-10.1_10976103_EX-10.1_Sponsorship Agreement.txt
+cuad/DUOSTECHNOLOGIESGROUP,INC_04_21_2009-EX-10.1-STRATEGIC ALLIANCE AGREEMENT.txt
+cuad/DYNAMEXINC_06_06_1996-EX-10.4-TRANSPORTATION SERVICES AGREEMENT.txt
+cuad/FLOTEKINDUSTRIESINCCN_05_09_2019-EX-10.1-SUPPLY AGREEMENT.txt
+cuad/HPILHOLDING_01_07_2015-EX-99.1-COOPERATION AGREEMENT.txt
+cuad/Loop Industries, Inc. - Marketing Agreement.txt
+cuad/MJBIOTECH,INC_12_06_2018-EX-99.01-JOINT VENTURE AGREEMENT.txt
+cuad/PapaJohnsInternationalInc_20190617_8-K_EX-10.1_11707365_EX-10.1_Endorsement Agreement.txt
+cuad/PcquoteComInc_19990721_S-1A_EX-10.11_6377149_EX-10.11_Co-Branding Agreement1.txt
+cuad/RgcResourcesInc_20151216_8-K_EX-10.3_9372751_EX-10.3_Franchise Agreement.txt
+cuad/SUCAMPOPHARMACEUTICALS,INC_11_04_2015-EX-10.2-STRATEGIC ALLIANCE AGREEMENT.txt
+cuad/VITAMINSHOPPECOMINC_09_13_1999-EX-10.26-SPONSORSHIP AGREEMENT.txt
+maud/Adamas_Pharmaceuticals_Supernus_Pharmaceuticals.txt
+maud/Community Bankers Trust Corporation_United Bankshares, Inc..txt
+maud/Extended Stay America, Inc._Investment Group.pdf||Extended Stay America, Inc._Investment Group Amendment No. 1.txt
+maud/FLIR Systems, Inc._Teledyne Technologies Incorporated.txt
+maud/Lonestar_Resources_US_Inc_Penn_Virginia_Corporation.txt
+maud/Select_Bancorp_Inc_First_Bancorp.txt
+maud/VEREIT_Realty_Income_Corporation.pdf||VEREIT_Realty_Income_Corporation Amendment No.1.txt
+privacy_qa/23andMe.txt
+privacy_qa/Viber Messenger.txt
+privacy_qa/Wordscapes.txt

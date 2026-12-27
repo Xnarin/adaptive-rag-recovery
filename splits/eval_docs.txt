@@ -1,0 +1,43 @@
+contractnli/ExcelerateStandardNDAFormat.txt
+contractnli/FNHA-2019RFP-02-NDA-form.txt
+contractnli/Grindrod%20SA%20Confidentiality%20and%20Non-Disclosure%20Undertaking.txt
+contractnli/HNBA-2017-18-Confidentiality-Agreement.txt
+contractnli/IBC-PMS-NDA-agreement.txt
+contractnli/IPTK-CO-MutualNon-DisclosureAgreement.txt
+contractnli/Mutual-Non-Disclosure-Agreement-Inventor-Product-Development-Experts-Inc..txt
+contractnli/NDA-Seeed.txt
+contractnli/ceii-and-nda.txt
+contractnli/khronos-mutual-nda.txt
+contractnli/sample-nrel-bilateral-nda-template.txt
+cuad/ALCOSTORESINC_12_14_2005-EX-10.26-AGENCY AGREEMENT.txt
+cuad/BICYCLETHERAPEUTICSPLC_03_10_2020-EX-10.11-SERVICE AGREEMENT.txt
+cuad/BONTONSTORESINC_04_20_2018-EX-99.3-AGENCY AGREEMENT.txt
+cuad/CANOPETROLEUM,INC_12_13_2007-EX-10.1-Sponsorship Agreement.txt
+cuad/DeltathreeInc_19991102_S-1A_EX-10.19_6227850_EX-10.19_Co-Branding Agreement_ Service Agreement.txt
+cuad/GluMobileInc_20070319_S-1A_EX-10.09_436630_EX-10.09_Content License Agreement4.txt
+cuad/HOLIDAYRVSUPERSTORESINC_04_15_2002-EX-10.13-ENDORSEMENT AGREEMENT.txt
+cuad/HealthcareIntegratedTechnologiesInc_20190812_8-K_EX-10.1_11776966_EX-10.1_Reseller Agreement.txt
+cuad/IGENEBIOTECHNOLOGYINC_05_13_2003-EX-1-JOINT VENTURE AGREEMENT.txt
+cuad/KINGPHARMACEUTICALSINC_08_09_2006-EX-10.1-PROMOTION AGREEMENT.txt
+cuad/ON2TECHNOLOGIES,INC_11_17_2006-EX-10.3-SUPPORT AND MAINTENANCE AGREEMENT.txt
+cuad/PREMIERBIOMEDICALINC_05_14_2020-EX-10.2-INTELLECTUAL PROPERTY AGREEMENT.txt
+cuad/PenntexMidstreamPartnersLp_20150416_S-1A_EX-10.4_9042833_EX-10.4_Transportation Agreement.txt
+cuad/THERAVANCEBIOPHARMA,INC_05_08_2020-EX-10.2-SERVICE AGREEMENT.txt
+cuad/UnionDentalHoldingsInc_20050204_8-KA_EX-10_3345577_EX-10_Affiliate Agreement.txt
+cuad/VEONEER,INC_02_21_2020-EX-10.11-JOINT VENTURE AGREEMENT.txt
+cuad/WESTERN COPPER - NON-COMPETITION AGREEMENT.txt
+maud/Bank of Commerce Holdings_Columbia Banking System, Inc..txt
+maud/DSP_Group_Synaptics_Incorporated.txt
+maud/Eidos Therapeutics, Inc._BridgeBio Pharma, Inc..txt
+maud/HighPoint Resources Corporation_Bonanza Creek Energy, Inc..pdf||HighPoint Resources Corporation_Bonanza Creek Energy, Inc. Amendment No. 1.txt
+maud/Inovalon_Holdings_Management_Led_Buyout.txt
+maud/Kentucky_Bancshares_Stock_Yards_Bancorp.txt
+maud/Medallia_Inc_Thoma_Bravo_L_P.txt
+maud/PNM Resources, Inc._Avangrid, Inc..txt
+maud/QAD Inc._Thoma Bravo, L.P..txt
+maud/TIFFANY_&_CO._LVMH_MOËT_HENNESSY-LOUIS_VUITTON.txt
+maud/WPX Energy, Inc._Devon Energy Corporation.txt
+privacy_qa/Fiverr.txt
+privacy_qa/Groupon.txt
+privacy_qa/Keep.txt
+privacy_qa/TickTick: To Do List with Reminder, Day Planner.txt

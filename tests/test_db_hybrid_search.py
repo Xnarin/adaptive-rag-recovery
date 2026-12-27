@@ -169,5 +169,39 @@ async def test_pgvector_hybrid_filter_exact_and_neighbors() -> None:
         assert len(expanded) >= len(hnsw_hits[:1])
         packed = pack_chunks_to_budget(expanded, char_budget=4000)
         assert packed.total_chars <= 4000
+
+        # 5) End-to-end Track A evaluate_arm (Hybrid + Rerank) with zero-cost mocks
+        from adaptive_rag.retrieval.assembler import CharSpan
+        from adaptive_rag.retrieval.reranker import HashMockReranker
+        from eval.run_track_a import BenchmarkQuery, TrackAArmSpec, evaluate_arm
+
+        acme_doc = docs[0]
+        target = "45 days written notice"
+        start = acme_doc.raw_content.index(target)
+        queries = [
+            BenchmarkQuery(
+                query_id="cuad:0000",
+                sub_dataset="cuad",
+                query="Acme Cloud Master Agreement termination 45 days written notice",
+                gold_spans=(CharSpan(acme_doc.file_path, start, start + len(target)),),
+                doc_cluster_id=acme_doc.file_path,
+            )
+        ]
+        res = await evaluate_arm(
+            pool,
+            queries,
+            arm=TrackAArmSpec(
+                "A4b_struct_hdr_rerank_enriched",
+                IndexProfile.STRUCT_HDR,
+                SearchMode.HYBRID_RRF,
+                emb_a.embedder_id,
+                rerank_top_k=5,
+                rerank_use_header=True,
+            ),
+            embedder=emb_a,
+            reranker=HashMockReranker(),
+        )
+        assert res["metrics_by_budget"]["4000"]["stage1_doc_hit_rate"] == 1.0
+        assert res["metrics_by_budget"]["4000"]["mean_recall"] == 1.0
     finally:
         await pool.close()

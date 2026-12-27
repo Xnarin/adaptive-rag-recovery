@@ -6,6 +6,12 @@ from adaptive_rag.retrieval.assembler import (
     merge_intervals,
     pack_chunks_to_budget,
 )
+from adaptive_rag.retrieval.reranker import (
+    HashMockReranker,
+    ParquetCacheReranker,
+    Qwen3Reranker,
+    Reranker,
+)
 from adaptive_rag.retrieval.search import (
     SearchHit,
     SearchMode,
@@ -16,7 +22,11 @@ from adaptive_rag.retrieval.search import (
 
 __all__ = [
     "CharSpan",
+    "HashMockReranker",
     "PackedContext",
+    "ParquetCacheReranker",
+    "Qwen3Reranker",
+    "Reranker",
     "SearchHit",
     "SearchMode",
     "expand_neighbor_chunks",
