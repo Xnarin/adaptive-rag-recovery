@@ -159,36 +159,48 @@ async def search_chunks(
         elif mode == SearchMode.SPARSE:
             await cur.execute(
                 """
+                WITH q AS (
+                    SELECT NULLIF(
+                        replace(plainto_tsquery('english', %s)::text, ' & ', ' | '),
+                        ''
+                    )::tsquery AS tsq
+                )
                 SELECT
                     c.id, c.document_id, d.file_path, d.sub_dataset, d.doc_title,
                     c.chunk_index, c.section_path, c.start_char, c.end_char, c.raw_text,
                     NULL::float8 AS dense_sim,
-                    ts_rank_cd(c.tsv, websearch_to_tsquery('english', %s))::float8 AS fts_score,
-                    ts_rank_cd(c.tsv, websearch_to_tsquery('english', %s))::float8 AS rrf_score
+                    ts_rank(c.tsv, q.tsq, 1)::float8 AS fts_score,
+                    ts_rank(c.tsv, q.tsq, 1)::float8 AS rrf_score
                 FROM chunks c
                 JOIN documents d ON d.id = c.document_id
+                CROSS JOIN q
                 WHERE c.index_profile = %s
                   AND c.embedder_id = %s
                   AND (%s::bigint[] IS NULL OR c.document_id = ANY(%s::bigint[]))
-                  AND c.tsv @@ websearch_to_tsquery('english', %s)
+                  AND q.tsq IS NOT NULL
+                  AND c.tsv @@ q.tsq
                 ORDER BY fts_score DESC, c.id ASC
                 LIMIT %s
                 """,
                 (
                     query_text,
-                    query_text,
                     profile.value,
                     embedder_id,
                     doc_filter,
                     doc_filter,
-                    query_text,
                     top_k,
                 ),
             )
         else:
             await cur.execute(
                 """
-                WITH dense_hits AS (
+                WITH q AS (
+                    SELECT NULLIF(
+                        replace(plainto_tsquery('english', %s)::text, ' & ', ' | '),
+                        ''
+                    )::tsquery AS tsq
+                ),
+                dense_hits AS (
                     SELECT
                         c.id,
                         (1.0 - (c.embedding <=> %s::vector))::float8 AS dense_sim,
@@ -203,15 +215,17 @@ async def search_chunks(
                 sparse_hits AS (
                     SELECT
                         c.id,
-                        ts_rank_cd(c.tsv, websearch_to_tsquery('english', %s))::float8 AS fts_score,
+                        ts_rank(c.tsv, q.tsq, 1)::float8 AS fts_score,
                         ROW_NUMBER() OVER (
-                            ORDER BY ts_rank_cd(c.tsv, websearch_to_tsquery('english', %s)) DESC, c.id ASC
+                            ORDER BY ts_rank(c.tsv, q.tsq, 1) DESC, c.id ASC
                         ) AS sparse_rank
                     FROM chunks c
+                    CROSS JOIN q
                     WHERE c.index_profile = %s
                       AND c.embedder_id = %s
                       AND (%s::bigint[] IS NULL OR c.document_id = ANY(%s::bigint[]))
-                      AND c.tsv @@ websearch_to_tsquery('english', %s)
+                      AND q.tsq IS NOT NULL
+                      AND c.tsv @@ q.tsq
                     ORDER BY fts_score DESC, c.id ASC
                     LIMIT %s
                 ),
@@ -238,6 +252,7 @@ async def search_chunks(
                 LIMIT %s
                 """,
                 (
+                    query_text,
                     vec_list,
                     vec_list,
                     profile.value,
@@ -246,13 +261,10 @@ async def search_chunks(
                     doc_filter,
                     vec_list,
                     candidate_k,
-                    query_text,
-                    query_text,
                     profile.value,
                     embedder_id,
                     doc_filter,
                     doc_filter,
-                    query_text,
                     candidate_k,
                     dense_weight,
                     float(rrf_k),

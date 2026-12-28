@@ -1,0 +1,45 @@
+{
+  "split": "dev",
+  "n_queries": 323,
+  "total_indexed_documents": 72,
+  "index_profile": "struct_hdr",
+  "finding": "Unconditional Hybrid RRF degraded Recall@4000 across all 3 lexical variants (PostgreSQL strict-AND websearch_to_tsquery, PostgreSQL OR-tsquery + ts_rank, and Okapi BM25 with full corpus IDF) on both qwen3-0.6b and bge-m3. Pure Okapi BM25 achieved 0.2674 vs Dense 0.4698 (qwen3-0.6b) and 0.4989 (bge-m3) because legal clauses are heavily paraphrased while headers already achieve ~100% DocHit. Selected dev winner for Track B Pass 1: struct_hdr + Dense (bge-m3).",
+  "sparse_only_baselines": {
+    "pg_websearch_and_zero_hit_rate": 0.9505,
+    "pg_or_tsquery_zero_hit_rate": 0.0,
+    "okapi_bm25_idf_recall_at_4000": 0.2674,
+    "okapi_bm25_idf_doc_hit_at_4000": 0.9659
+  },
+  "pg_or_tsquery_rrf_by_sparse_weight": {
+    "qwen3-0.6b": {
+      "0.00": 0.4698,
+      "0.20": 0.4599,
+      "0.35": 0.4462,
+      "0.50": 0.4500,
+      "1.00": 0.4008
+    },
+    "bge-m3": {
+      "0.00": 0.4994,
+      "0.20": 0.4604,
+      "0.35": 0.4563,
+      "0.50": 0.4467,
+      "1.00": 0.4028
+    }
+  },
+  "okapi_bm25_idf_rrf_by_sparse_weight": {
+    "qwen3-0.6b": {
+      "0.00": 0.4698,
+      "0.20": 0.4491,
+      "0.35": 0.4432,
+      "0.50": 0.4221,
+      "1.00": 0.3837
+    },
+    "bge-m3": {
+      "0.00": 0.4989,
+      "0.20": 0.4737,
+      "0.35": 0.4572,
+      "0.50": 0.4579,
+      "1.00": 0.4219
+    }
+  }
+}
