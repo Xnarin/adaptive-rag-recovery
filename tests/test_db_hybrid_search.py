@@ -205,5 +205,46 @@ async def test_pgvector_hybrid_filter_exact_and_neighbors() -> None:
         assert res["metrics_by_budget"]["4000"]["mean_recall"] == 1.0
         assert res["stage_survival_at_4000"]["mean_recall_in_raw_candidates"] == 1.0
         assert res["stage_survival_at_4000"]["mean_final_recall_4000"] == 1.0
+
+        # 6) End-to-end Track B recovery pipeline + Fail-Closed verification + B4 Oracle
+        from adaptive_rag.agent.generator import MockGeneratorClient
+        from adaptive_rag.agent.pipeline import PipelineConfig, run_recovery_pipeline
+        from adaptive_rag.agent.policy import B2RulePolicy, RulePolicyConfig
+        from adaptive_rag.agent.state import ActionType
+        from eval.run_track_b import evaluate_b4_oracle
+
+        pipe_cfg = PipelineConfig(
+            index_profile=IndexProfile.STRUCT_HDR,
+            pass1_search_mode=SearchMode.DENSE,
+            final_char_budget=4000,
+        )
+        mock_rule_cfg = RulePolicyConfig(min_abstain_dense_sim=0.05)
+        pipe_ok = await run_recovery_pipeline(
+            pool,
+            query="Consider the Acme Cloud Master Agreement; What is the termination notice period?",
+            embedder=emb_a,
+            policy=B2RulePolicy(mock_rule_cfg),
+            generator=MockGeneratorClient(mode="valid"),
+            config=pipe_cfg,
+        )
+        assert pipe_ok.final_packed.total_chars <= 4000
+        assert pipe_ok.verified_answer is not None
+        assert pipe_ok.verified_answer.decision == ActionType.ANSWER
+        assert pipe_ok.verified_answer.citation_validity is True
+
+        pipe_fail_closed = await run_recovery_pipeline(
+            pool,
+            query="Consider the Acme Cloud Master Agreement; What is the termination notice period?",
+            embedder=emb_a,
+            policy=B2RulePolicy(mock_rule_cfg),
+            generator=MockGeneratorClient(mode="hallucinated"),
+            config=pipe_cfg,
+        )
+        assert pipe_fail_closed.verified_answer is not None
+        assert pipe_fail_closed.verified_answer.decision == ActionType.ABSTAIN
+        assert pipe_fail_closed.verified_answer.fail_closed_triggered is True
+
+        oracle_res = await evaluate_b4_oracle(pool, queries, embedder=emb_a, config=pipe_cfg)
+        assert oracle_res["summary"]["mean_final_recall"] == 1.0
     finally:
         await pool.close()
