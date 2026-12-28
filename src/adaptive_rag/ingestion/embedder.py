@@ -287,13 +287,19 @@ class SentenceTransformerEmbedder:
         embedder_id: str = "qwen3-0.6b",
         dim: int = 1024,
         device: str | None = None,
-        batch_size: int = 32,
+        batch_size: int = 16,
+        max_seq_length: int = 1024,
+        use_fp16_on_cuda: bool = True,
+        show_progress_bar: bool = False,
     ) -> None:
         self._model_name = model_name
         self._embedder_id = embedder_id
         self._dim = dim
         self._device = device
         self._batch_size = batch_size
+        self._max_seq_length = max_seq_length
+        self._use_fp16_on_cuda = use_fp16_on_cuda
+        self._show_progress_bar = show_progress_bar
         self._model: object | None = None
 
     @property
@@ -308,7 +314,11 @@ class SentenceTransformerEmbedder:
         if self._model is None:
             from sentence_transformers import SentenceTransformer
 
-            self._model = SentenceTransformer(self._model_name, device=self._device)
+            model = SentenceTransformer(self._model_name, device=self._device)
+            model.max_seq_length = self._max_seq_length
+            if self._use_fp16_on_cuda and str(model.device).startswith("cuda"):
+                model.half()
+            self._model = model
         return self._model
 
     def embed(
@@ -324,7 +334,7 @@ class SentenceTransformerEmbedder:
         kwargs: dict[str, object] = {
             "batch_size": self._batch_size,
             "normalize_embeddings": True,
-            "show_progress_bar": False,
+            "show_progress_bar": self._show_progress_bar,
         }
         if input_type == "query" and "qwen3" in self._model_name.lower():
             kwargs["prompt_name"] = "query"
