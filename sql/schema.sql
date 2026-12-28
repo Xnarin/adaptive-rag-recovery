@@ -43,3 +43,7 @@ CREATE INDEX IF NOT EXISTS idx_chunks_tsv_gin
     ON chunks USING gin (tsv);
 CREATE INDEX IF NOT EXISTS idx_chunks_embedding_hnsw
     ON chunks USING hnsw (embedding vector_cosine_ops) WITH (m = 16, ef_construction = 64);
+-- Partial HNSW index for the Track A-E winning serving slice (eliminates multi-profile post-filter scan waste).
+CREATE INDEX IF NOT EXISTS idx_chunks_struct_bge_m3_hnsw
+    ON chunks USING hnsw (embedding vector_cosine_ops) WITH (m = 16, ef_construction = 64)
+    WHERE index_profile = 'struct_hdr' AND embedder_id = 'bge-m3';

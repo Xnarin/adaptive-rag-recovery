@@ -6,21 +6,24 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Literal
+from weakref import WeakSet
 
 from pgvector.psycopg import register_vector_async
-from psycopg import AsyncConnection, sql
+from psycopg import AsyncConnection
 from psycopg_pool import AsyncConnectionPool
 
 SCHEMA_PATH = Path(__file__).resolve().parents[2] / "sql" / "schema.sql"
 IterativeScanMode = Literal["off", "relaxed_order", "strict_order"]
 Row = tuple[Any, ...]
 DBPool = AsyncConnectionPool[AsyncConnection[Row]]
+_VECTOR_REGISTERED_CONNS: WeakSet[AsyncConnection[Row]] = WeakSet()
 
 
 async def _configure_connection(conn: AsyncConnection[Row]) -> None:
-    """Register pgvector codec on every pooled connection once extensions exist."""
+    """Register pgvector codec once per pooled connection when extensions exist."""
     try:
         await register_vector_async(conn)
+        _VECTOR_REGISTERED_CONNS.add(conn)
     except Exception:
         # Extension may not yet be created on a brand-new database before apply_schema().
         await conn.rollback()
@@ -59,22 +62,24 @@ async def search_transaction(
 ) -> AsyncIterator[AsyncConnection[Row]]:
     """Open a read transaction with local pgvector scan parameters applied cleanly.
 
-    Uses `SET LOCAL` so per-request scan toggles (`Exact vs HNSW`, `ef_search`,
-    `hnsw.iterative_scan`) never leak across pooled connections.
+    Uses transaction-local `set_config(..., true)` in a single round-trip so per-request
+    scan toggles (`Exact vs HNSW`, `ef_search`, `hnsw.iterative_scan`) never leak across
+    pooled connections, and skips redundant `pg_type` codec registration on hot connections.
     """
     async with pool.connection() as conn:
-        await register_vector_async(conn)
+        if conn not in _VECTOR_REGISTERED_CONNS:
+            await register_vector_async(conn)
+            _VECTOR_REGISTERED_CONNS.add(conn)
         async with conn.transaction():
             if exact_scan:
-                await conn.execute("SET LOCAL enable_indexscan = off")
-                await conn.execute("SET LOCAL enable_bitmapscan = off")
+                await conn.execute(
+                    "SELECT set_config('enable_indexscan', 'off', true), "
+                    "set_config('enable_bitmapscan', 'off', true)"
+                )
             else:
                 await conn.execute(
-                    sql.SQL("SET LOCAL hnsw.ef_search = {}").format(sql.Literal(int(ef_search)))
-                )
-                await conn.execute(
-                    sql.SQL("SET LOCAL hnsw.iterative_scan = {}").format(
-                        sql.Literal(iterative_scan)
-                    )
+                    "SELECT set_config('hnsw.ef_search', %s, true), "
+                    "set_config('hnsw.iterative_scan', %s, true)",
+                    (str(int(ef_search)), str(iterative_scan)),
                 )
             yield conn

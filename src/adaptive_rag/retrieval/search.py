@@ -114,9 +114,7 @@ async def search_chunks(
     iterative_scan: IterativeScanMode = "strict_order",
 ) -> list[SearchHit]:
     """Execute Dense, Sparse, or Hybrid RRF search with optional `FILTER_DOCUMENT` and scan toggles."""
-    vec_list = (
-        query_embedding.tolist() if isinstance(query_embedding, np.ndarray) else query_embedding
-    )
+    vec_arr = np.asarray(query_embedding, dtype=np.float32)
     doc_filter = document_ids if document_ids else None
 
     async with (
@@ -136,7 +134,7 @@ async def search_chunks(
                     c.chunk_index, c.section_path, c.start_char, c.end_char, c.raw_text,
                     (1.0 - (c.embedding <=> %s::vector))::float8 AS dense_sim,
                     NULL::float8 AS fts_score,
-                    (1.0 - (c.embedding <=> %s::vector))::float8 AS rrf_score
+                    NULL::float8 AS rrf_score
                 FROM chunks c
                 JOIN documents d ON d.id = c.document_id
                 WHERE c.index_profile = %s
@@ -146,13 +144,12 @@ async def search_chunks(
                 LIMIT %s
                 """,
                 (
-                    vec_list,
-                    vec_list,
+                    vec_arr,
                     profile.value,
                     embedder_id,
                     doc_filter,
                     doc_filter,
-                    vec_list,
+                    vec_arr,
                     top_k,
                 ),
             )
@@ -253,13 +250,13 @@ async def search_chunks(
                 """,
                 (
                     query_text,
-                    vec_list,
-                    vec_list,
+                    vec_arr,
+                    vec_arr,
                     profile.value,
                     embedder_id,
                     doc_filter,
                     doc_filter,
-                    vec_list,
+                    vec_arr,
                     candidate_k,
                     profile.value,
                     embedder_id,
@@ -289,7 +286,7 @@ async def search_chunks(
             raw_text=str(r[9]),
             dense_sim=float(r[10]) if r[10] is not None else None,
             fts_score=float(r[11]) if r[11] is not None else None,
-            rrf_score=float(r[12]),
+            rrf_score=float(r[12]) if r[12] is not None else float(r[10] or 0.0),
         )
         for r in rows
     ]
